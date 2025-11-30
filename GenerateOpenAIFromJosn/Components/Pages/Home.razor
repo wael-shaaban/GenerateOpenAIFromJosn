@@ -1,0 +1,159 @@
+@page "/"
+@rendermode InteractiveServer
+
+<div class="generator-form">
+    <h2>Ocelot Route Generator</h2>
+
+    <form id="generatorForm">
+        <div class="form-group">
+            <label>Swagger Key</label>
+            <input type="text" id="swaggerKey" name="swaggerKey" placeholder="e.g., configuration" required />
+        </div>
+
+        <div class="form-group">
+            <label>Host</label>
+            <input type="text" id="host" name="host" placeholder="e.g., config-service" required />
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Port</label>
+                <input type="number" id="port" name="port" value="80" required />
+            </div>
+
+            <div class="form-group">
+                <label>Downstream Scheme</label>
+                <select id="downstreamScheme" name="downstreamScheme">
+                    <option value="http">HTTP</option>
+                    <option value="https">HTTPS</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Base URL (Optional)</label>
+            <input type="text" id="baseUrl" name="baseUrl" placeholder="e.g., http://localhost:5000" />
+        </div>
+
+        <div class="form-group">
+            <label>OpenAPI Specification (JSON)</label>
+            <textarea id="openApiSpec" name="openApiSpec" rows="15" placeholder="Paste your OpenAPI JSON here..." required></textarea>
+        </div>
+
+        <div class="button-group">
+            <button type="button" class="btn btn-primary" onclick="generateRoutes()">Generate Ocelot Routes</button>
+            <button type="button" class="btn btn-secondary" onclick="clearForm()">Clear</button>
+            <button type="button" class="btn btn-secondary" onclick="loadSample()">Load Sample</button>
+        </div>
+    </form>
+
+    <div id="errorMessage" class="alert alert-error" style="display:none;"></div>
+</div>
+
+<div id="outputSection" class="output-section" style="display:none;">
+    <h2>Generated Ocelot Configuration</h2>
+    <div class="output-actions">
+        <button class="btn btn-small" onclick="copyToClipboard()">Copy to Clipboard</button>
+        <button class="btn btn-small" onclick="downloadJson()">Download JSON</button>
+    </div>
+    <pre><code id="generatedOutput"></code></pre>
+</div>
+
+<script>
+    async function generateRoutes() {
+        const errorDiv = document.getElementById('errorMessage');
+        const outputSection = document.getElementById('outputSection');
+        const outputCode = document.getElementById('generatedOutput');
+
+        errorDiv.style.display = 'none';
+        outputSection.style.display = 'none';
+
+        const swaggerKey = document.getElementById('swaggerKey').value;
+        const host = document.getElementById('host').value;
+        const port = parseInt(document.getElementById('port').value) || 80;
+        const downstreamScheme = document.getElementById('downstreamScheme').value;
+        const baseUrl = document.getElementById('baseUrl').value;
+        const openApiSpec = document.getElementById('openApiSpec').value;
+
+        if (!swaggerKey) { showError('Swagger Key is required'); return; }
+        if (!host) { showError('Host is required'); return; }
+        if (!openApiSpec) { showError('OpenAPI Specification is required'); return; }
+
+        try {
+            const response = await fetch('/api/OcelotGenerator/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    swaggerKey: swaggerKey,
+                    host: host,
+                    port: port,
+                    downstreamScheme: downstreamScheme,
+                    baseUrl: baseUrl || null,
+                    openApiSpec: openApiSpec
+                })
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                outputCode.textContent = JSON.stringify(data, null, 2);
+                outputSection.style.display = 'block';
+            } else {
+                const error = await response.text();
+                showError('API Error: ' + error);
+            }
+        } catch (ex) {
+            showError('Error: ' + ex.message);
+        }
+    }
+
+    function showError(msg) {
+        const errorDiv = document.getElementById('errorMessage');
+        errorDiv.textContent = msg;
+        errorDiv.style.display = 'block';
+    }
+
+    function clearForm() {
+        document.getElementById('generatorForm').reset();
+        document.getElementById('port').value = '80';
+        document.getElementById('errorMessage').style.display = 'none';
+        document.getElementById('outputSection').style.display = 'none';
+    }
+
+    function loadSample() {
+        document.getElementById('swaggerKey').value = 'configuration';
+        document.getElementById('host').value = 'config-service';
+        document.getElementById('port').value = '8080';
+        document.getElementById('downstreamScheme').value = 'http';
+        document.getElementById('baseUrl').value = 'http://localhost:5000';
+        document.getElementById('openApiSpec').value = `{
+  "openapi": "3.0.1",
+  "paths": {
+    "/api/configuration/v1/Attachment": {
+      "get": {},
+      "post": {}
+    },
+    "/api/configuration/v1/Settings": {
+      "get": {},
+      "put": {}
+    }
+  }
+}`;
+    }
+
+    function copyToClipboard() {
+        const text = document.getElementById('generatedOutput').textContent;
+        navigator.clipboard.writeText(text);
+        alert('Copied to clipboard!');
+    }
+
+    function downloadJson() {
+        const text = document.getElementById('generatedOutput').textContent;
+        const blob = new Blob([text], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ocelot-routes.json';
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+</script>

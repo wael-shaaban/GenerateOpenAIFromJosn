@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ocelot Route Generator</title>
+    <base href="/" />
+    <link href="css/app.css" rel="stylesheet" />
+    <HeadOutlet />
+</head>
+<body>
+    <Routes />
+    <script src="_framework/blazor.web.js"></script>
+    <script>
+        window.getTextareaValue = function(id) {
+            var el = document.getElementById(id);
+            return el ? el.value : '';
+        };
+        window.setTextareaValue = function(id, value) {
+            var el = document.getElementById(id);
+            if (el) el.value = value;
+        };
+        window.downloadFile = function(filename, content) {
+            var blob = new Blob([content], { type: 'application/json' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        };
+    </script>
+</body>
+</html>
