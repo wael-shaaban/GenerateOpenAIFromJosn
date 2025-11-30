@@ -27,7 +27,7 @@ public class OcelotGeneratorController : ControllerBase
             return BadRequest(new { error = "Port must be greater than 0" });
 
         if (string.IsNullOrWhiteSpace(request.OpenApiSpec))
-            return BadRequest(new { error = "OpenApiSpec is required" });
+            return BadRequest(new { error = "OpenApiSpec is required"});
 
         try
         {
