@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using GenerateOpenAIFromJosn.Converters;
+
 namespace GenerateOpenAIFromJosn.Models;
 
 public class OcelotGeneratorRequest
@@ -6,7 +9,10 @@ public class OcelotGeneratorRequest
     public string Host { get; set; } = string.Empty;
     public int Port { get; set; } = 80;
     public string DownstreamScheme { get; set; } = "http";
+
+    [JsonConverter(typeof(JsonObjectToStringConverter))]
     public string OpenApiSpec { get; set; } = string.Empty;
+
     public string? BaseUrl { get; set; }  // Optional: for GlobalConfiguration
 }
 

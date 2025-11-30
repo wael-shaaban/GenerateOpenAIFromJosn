@@ -17,6 +17,17 @@ builder.Services.AddScoped<OcelotRouteGenerator>();
 // Add HttpClient for Blazor
 builder.Services.AddHttpClient();
 
+// Add CORS policy
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -29,6 +40,7 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseAntiforgery();
 
+app.UseCors();
 app.UseAuthorization();
 
 app.MapControllers();
